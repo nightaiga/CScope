@@ -9,13 +9,15 @@ CScope is an ASI plugin for GTA San Andreas that lets you toggle the sniper scop
 
 ## Installation
 
-1. Copy `CScope.asi` and `CScope.ini` into the folder containing `gta_sa.exe`.
+1. Download `CScope.asi` from the [latest release](https://github.com/nightaiga/CScope/releases/latest) and place it next to `gta_sa.exe`.
 2. Disable any other mods that toggle sniper aiming.
 3. Start the game and make sure aiming is bound to the right mouse button.
 
 ## CScope.ini
 
-Edit the `[CScope]` section and restart the game to apply changes. Use `1` to enable an option and `0` to disable it. If the file is missing, CScope uses the defaults below without creating a new file.
+On first launch, CScope creates `CScope.ini` next to the plugin. It preserves any existing file. If the folder is read-only and the file is missing, CScope uses the defaults below.
+
+Edit the `[CScope]` section and restart the game to apply changes. Use `1` to enable an option and `0` to disable it.
 
 | Setting | Default | Description |
 | --- | --- | --- |

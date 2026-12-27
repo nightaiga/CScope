@@ -20,6 +20,26 @@ Scope scope;
 Address owner = 0;
 bool previousRmb = false;
 
+void createDefaultIni(HMODULE module, const wchar_t* path) {
+    if (GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES) return;
+
+    const auto resource = FindResourceW(module, MAKEINTRESOURCEW(1), MAKEINTRESOURCEW(10)); // RT_RCDATA
+    if (!resource) return;
+    const DWORD size = SizeofResource(module, resource);
+    const auto loaded = LoadResource(module, resource);
+    const void* data = loaded ? LockResource(loaded) : nullptr;
+    if (!data || !size) return;
+
+    // CREATE_NEW protects existing settings even if another instance starts at once.
+    const HANDLE file = CreateFileW(path, GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                                    FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return;
+    DWORD written = 0;
+    const bool complete = WriteFile(file, data, size, &written, nullptr) && written == size;
+    CloseHandle(file);
+    if (!complete) DeleteFileW(path); // Allow a retry on the next launch.
+}
+
 bool loadSettings(HMODULE module) {
     wchar_t file[MAX_PATH];
     const DWORD size = GetModuleFileNameW(module, file, MAX_PATH);
@@ -27,6 +47,7 @@ bool loadSettings(HMODULE module) {
     auto ext = std::wcsrchr(file, L'.');
     if (!ext || std::wcslen(ext) != 4) return false;
     std::memcpy(ext, L".ini", sizeof(L".ini"));
+    createDefaultIni(module, file);
     auto read = [&](const wchar_t* name, int fallback) {
         return int(GetPrivateProfileIntW(L"CScope", name, fallback, file));
     };

@@ -1,0 +1,2 @@
+// Embed the same template that ships in the repository.
+1 RCDATA "CScope.ini"

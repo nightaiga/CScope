@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <initializer_list>
+#include <string>
 
 namespace {
 BYTE world[0x800000];
@@ -75,6 +76,16 @@ struct Plugin {
     }
 };
 
+std::string readIni(const char* path) {
+    FILE* file = std::fopen(path, "rb");
+    assert(file);
+    std::string contents;
+    for (int c; (c = std::fgetc(file)) != EOF; ) contents.push_back(char(c));
+    assert(!std::ferror(file));
+    std::fclose(file);
+    return contents;
+}
+
 int frames = 0;
 void clearMouseHistory() {
     // CPad::ClearMouseHistory runs during camera changes, even with RMB held.
@@ -116,14 +127,44 @@ void reload() {
 
 int main() {
     prepare();
+    constexpr auto iniPath = "build/CScope.ini";
+    const auto defaults = readIni("CScope.ini");
+    assert(!defaults.empty());
+    // Only the fixture copy is removed. The working directory is the project
+    // root, so a misplaced write would also be caught by this comparison.
+    assert(readIni(iniPath) == defaults);
+    assert(std::remove(iniPath) == 0);
     {
-        Plugin plugin(nullptr); // Shipped INI
+        Plugin plugin(nullptr);
+        assert(readIni(iniPath) == defaults);
         assert(callee(pads) != 0x541DD0 && callee(camera) == 0x5105C0);
         frame(false, true, true); frame(false, false);
         frame(true, true); frame(true, true); frame(false, true);
         shoot(); frame(false, true); reload(); frame(false, true);
         frame(true, false); frame(true, false); frame(false, false);
     }
+    {
+        Plugin plugin("Enabled=0\n; Keep this comment\nCustomKey=123");
+        assert(callee(pads) == 0x541DD0);
+    }
+    {
+        Plugin plugin(nullptr);
+        assert(callee(pads) == 0x541DD0);
+        assert(readIni(iniPath) == "[CScope]\r\nEnabled=0\n; Keep this comment\nCustomKey=123\r\n");
+    }
+    assert(std::remove(iniPath) == 0);
+    assert(CreateDirectoryW(L"build\\CScope.ini", nullptr));
+    {
+        Plugin plugin(nullptr); // Config path unavailable, use built-in defaults.
+        assert(callee(pads) != 0x541DD0 && callee(camera) == 0x5105C0);
+    }
+    assert(RemoveDirectoryW(L"build\\CScope.ini"));
+    {
+        Plugin plugin(nullptr);
+        assert(readIni(iniPath) == defaults);
+        assert(readIni("CScope.ini") == defaults);
+    }
+    std::puts("INI creation, preservation, fallback and recreation passed.");
     for (const char* ini : {
             "DoubleZoom=1",
             "ToggleAim=1\nDoubleZoom=1\nFirstFOV=70\nSecondFOV=15\nExitAfterShot=1\nAutoRescope=1"}) {
